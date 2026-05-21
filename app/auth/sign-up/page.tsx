@@ -1,0 +1,216 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [birthdate, setBirthdate] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage(null);
+    setStatus("idle");
+
+    if (password !== confirmPassword) {
+      setStatus("error");
+      setMessage("Passwords do not match.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const response = await fetch("/api/auth/sign-up", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        firstName,
+        middleName,
+        lastName,
+        mobileNumber,
+        birthdate,
+        email,
+        password,
+      }),
+    });
+
+    let result: any = {};
+    try {
+      const contentLength = response.headers.get("content-length");
+      const contentType = response.headers.get("content-type");
+      if (contentLength === "0" || !contentType || !contentType.includes("application/json")) {
+        result = {};
+      } else {
+        result = await response.json();
+      }
+    } catch (e) {
+      result = {};
+    }
+
+    if (!response.ok) {
+      setStatus("error");
+      setMessage(result?.error ?? "Unable to create account.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    setStatus("success");
+    setMessage(result?.message || "Account created. Please check your email and log in.");
+    setIsSubmitting(false);
+    router.push("/auth/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-background px-6 py-14 text-foreground sm:px-10 lg:px-12">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div className="space-y-6">
+            <div className="inline-flex rounded-full bg-amber-100 px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-amber-800 shadow-sm">
+              Become a Servant
+            </div>
+            <div className="space-y-4">
+              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl">
+                Join The Feast family with a secure account.
+              </h1>
+              <p className="max-w-2xl text-lg leading-8 text-zinc-700">
+                Create your servant profile with email, password, and personal details so you can access volunteer opportunities, event updates, and community resources.
+              </p>
+            </div>
+            <div className="rounded-[2rem] border border-zinc-200 bg-white p-8 shadow-sm">
+              <div className="space-y-4">
+                <p className="text-sm text-zinc-600">
+                  After signing up, your account will be linked to the public <code>users</code> table so we can store your full servant profile.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="default" size="lg" asChild>
+                    <Link href="/auth/login">Already have an account?</Link>
+                  </Button>
+                  <Button variant="outline" size="lg" asChild>
+                    <Link href="/">Back to home</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Card className="rounded-[2rem] border-transparent bg-white/95 p-8 shadow-lg">
+            <h2 className="text-2xl font-semibold text-zinc-950">Sign up</h2>
+            <p className="mt-2 text-sm text-zinc-600">Create your servant profile and start serving today.</p>
+            <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input
+                    id="firstName"
+                    value={firstName}
+                    onChange={(event) => setFirstName(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="middleName">Middle Name</Label>
+                  <Input
+                    id="middleName"
+                    value={middleName}
+                    onChange={(event) => setMiddleName(event.target.value)}
+                    placeholder="Optional"
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input
+                    id="lastName"
+                    value={lastName}
+                    onChange={(event) => setLastName(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="mobileNumber">Mobile Number</Label>
+                  <Input
+                    id="mobileNumber"
+                    value={mobileNumber}
+                    onChange={(event) => setMobileNumber(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="birthdate">Birthdate</Label>
+                  <Input
+                    id="birthdate"
+                    type="date"
+                    value={birthdate}
+                    onChange={(event) => setBirthdate(event.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm password</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {message ? (
+                <div className={`rounded-3xl p-4 text-sm ${status === "error" ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>
+                  {message}
+                </div>
+              ) : null}
+
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? "Creating account..." : "Create account"}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
