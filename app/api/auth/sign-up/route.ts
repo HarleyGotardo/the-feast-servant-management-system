@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { createAuthApiClient, createServiceRoleClient } from "@/utils/supabase/server";
+import { findAuthUserIdByEmail } from "@/utils/supabase/auth-admin";
+import { upsertServantProfile } from "@/utils/supabase/profile";
 
 export async function POST(request: Request) {
   try {
@@ -15,26 +16,18 @@ export async function POST(request: Request) {
       password,
     } = body;
 
-    console.log("[api/auth/sign-up] body:", {
-      firstName,
-      middleName,
-      lastName,
-      mobileNumber,
-      birthdate,
-      email,
-    });
-
     if (!firstName || !lastName || !mobileNumber || !birthdate || !email || !password) {
       return NextResponse.json({ error: "Missing required sign-up fields." }, { status: 400 });
     }
 
-    const cookieStore = await cookies();
-    const supabase = createClient(cookieStore);
+    const origin = new URL(request.url).origin;
+    const authClient = createAuthApiClient();
 
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await authClient.auth.signUp({
       email,
       password,
       options: {
+        emailRedirectTo: `${origin}/auth/callback`,
         data: {
           first_name: firstName,
           middle_name: middleName || null,
@@ -46,48 +39,76 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log("[api/auth/sign-up] signUp result:", { data, error });
-
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      console.error("[api/auth/sign-up] auth.signUp:", {
+        message: error.message,
+        code: error.code,
+        status: error.status,
+      });
+
+      const message = error.message.toLowerCase();
+      let userMessage = error.message;
+
+      if (
+        message.includes("confirmation") ||
+        message.includes("sending") ||
+        message.includes("email")
+      ) {
+        userMessage =
+          "Your account could not be created because the confirmation email failed to send. " +
+          "Check Supabase SMTP: use smtp.resend.com, port 465, username resend, API key as password, " +
+          "and a sender address on a domain you verified in Resend (not a personal @gmail.com address).";
+      } else if (message.includes("already registered") || message.includes("already been registered")) {
+        userMessage = "An account with this email already exists. Try logging in instead.";
+      }
+
+      return NextResponse.json({ error: userMessage }, { status: 400 });
     }
 
-    const userId = data?.user?.id;
+    let userId: string | undefined = data.user?.id ?? data.session?.user?.id;
 
-    if (userId) {
-      // Store birthdate as a date-only string (YYYY-MM-DD)
-      const birthdateIso = new Date(birthdate).toISOString().split("T")[0];
+    if (!userId) {
+      const admin = createServiceRoleClient();
+      const foundId = await findAuthUserIdByEmail(admin, email);
+      userId = foundId ?? undefined;
+    }
 
-      const { data: profileData, error: profileError } = await supabase
-        .from("users")
-        .upsert([
-          {
-            id: userId,
-            first_name: firstName,
-            middle_name: middleName || null,
-            last_name: lastName,
-            mobile_number: mobileNumber,
-            email_address: email,
-            birthdate: birthdateIso,
-          },
-        ])
-        .select();
-
-      console.log("[api/auth/sign-up] upsert result:", { profileData, profileError });
-
-      if (profileError) {
-        return NextResponse.json({ error: profileError.message }, { status: 500 });
-      }
-    } else {
+    if (!userId) {
       return NextResponse.json(
-        { message: "Account created but profile was not saved yet. Complete signup to persist profile." },
+        {
+          message:
+            "Account request received. Confirm your email, then log in to finish setting up your profile.",
+        },
         { status: 202 },
       );
     }
 
-    return NextResponse.json({ message: "Account created. Please check your email and log in." });
-  } catch (err: any) {
+    const admin = createServiceRoleClient();
+    const { error: profileError } = await upsertServantProfile(admin, {
+      userId,
+      firstName,
+      middleName,
+      lastName,
+      mobileNumber,
+      email,
+      birthdate,
+    });
+
+    if (profileError) {
+      console.error("[api/auth/sign-up] profile upsert:", profileError);
+      return NextResponse.json({ error: profileError.message }, { status: 500 });
+    }
+
+    const needsConfirmation = !data.session;
+
+    return NextResponse.json({
+      message: needsConfirmation
+        ? "Account created. Please check your email to confirm your address, then log in."
+        : "Account created. You can log in now.",
+    });
+  } catch (err: unknown) {
     console.error("[api/auth/sign-up] unexpected error:", err);
-    return NextResponse.json({ error: err?.message ?? String(err) }, { status: 500 });
+    const message = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

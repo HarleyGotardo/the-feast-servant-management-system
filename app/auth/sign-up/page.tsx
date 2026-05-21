@@ -1,12 +1,20 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -19,8 +27,10 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "error">("idle");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [confirmedEmail, setConfirmedEmail] = useState("");
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,9 +81,15 @@ export default function SignUpPage() {
       return;
     }
 
-    setStatus("success");
-    setMessage(result?.message || "Account created. Please check your email and log in.");
+    setStatus("idle");
+    setMessage(null);
+    setConfirmedEmail(email);
+    setConfirmModalOpen(true);
     setIsSubmitting(false);
+  };
+
+  const handleConfirmModalOk = () => {
+    setConfirmModalOpen(false);
     router.push("/auth/login");
   };
 
@@ -198,8 +214,8 @@ export default function SignUpPage() {
                 </div>
               </div>
 
-              {message ? (
-                <div className={`rounded-3xl p-4 text-sm ${status === "error" ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>
+              {message && status === "error" ? (
+                <div className="rounded-3xl bg-rose-100 p-4 text-sm text-rose-800">
                   {message}
                 </div>
               ) : null}
@@ -211,6 +227,25 @@ export default function SignUpPage() {
           </Card>
         </div>
       </div>
+
+      <Dialog open={confirmModalOpen} onOpenChange={setConfirmModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <MailCheck className="h-6 w-6" aria-hidden />
+            </div>
+            <DialogTitle>Check your email</DialogTitle>
+            <DialogDescription>
+              A confirmation code has been sent to{" "}
+              <span className="font-medium text-zinc-950">{confirmedEmail}</span>. Please check
+              your inbox and confirm your email address before logging in.
+            </DialogDescription>
+          </DialogHeader>
+          <Button type="button" size="lg" className="mt-4 w-full" onClick={handleConfirmModalOk}>
+            Okay
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
