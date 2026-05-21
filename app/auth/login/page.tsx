@@ -1,15 +1,17 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") || "/authenticated";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -24,25 +26,14 @@ export default function LoginPage() {
 
     const response = await fetch("/api/auth/login", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        password,
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
 
-    let result: any = {};
+    let result: { error?: string; message?: string } = {};
     try {
-      const contentLength = response.headers.get("content-length");
-      const contentType = response.headers.get("content-type");
-      if (contentLength === "0" || !contentType || !contentType.includes("application/json")) {
-        result = {};
-      } else {
-        result = await response.json();
-      }
-    } catch (e) {
+      result = await response.json();
+    } catch {
       result = {};
     }
 
@@ -55,9 +46,60 @@ export default function LoginPage() {
 
     setStatus("success");
     setMessage(result?.message || "Signed in successfully. Redirecting...");
-    router.push("/");
+    router.push(nextPath);
+    router.refresh();
   };
 
+  return (
+    <Card className="rounded-[2rem] border-transparent bg-white/95 p-8 shadow-lg">
+      <form className="space-y-6" onSubmit={handleSubmit}>
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email address</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+        </div>
+
+        {message ? (
+          <div
+            className={`rounded-3xl p-4 text-sm ${status === "error" ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}
+          >
+            {message}
+          </div>
+        ) : null}
+
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Signing in..." : "Sign in"}
+        </Button>
+      </form>
+
+      <div className="mt-6 flex flex-col gap-3 text-sm text-zinc-700 sm:flex-row sm:items-center sm:justify-between">
+        <p>New to The Feast?</p>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/auth/sign-up">Create a new account</Link>
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background px-6 py-14 text-foreground sm:px-10 lg:px-12">
       <div className="mx-auto max-w-4xl">
@@ -74,49 +116,15 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <Card className="rounded-[2rem] border-transparent bg-white/95 p-8 shadow-lg">
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email address</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {message ? (
-                <div className={`rounded-3xl p-4 text-sm ${status === "error" ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>
-                  {message}
-                </div>
-              ) : null}
-
-              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? "Signing in..." : "Sign in"}
-              </Button>
-            </form>
-
-            <div className="mt-6 flex flex-col gap-3 text-sm text-zinc-700 sm:flex-row sm:items-center sm:justify-between">
-              <p>New to The Feast?</p>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/auth/sign-up">Create a new account</Link>
-              </Button>
-            </div>
-          </Card>
+          <Suspense
+            fallback={
+              <Card className="rounded-[2rem] border-transparent bg-white/95 p-8 shadow-lg">
+                <p className="text-sm text-zinc-600">Loading…</p>
+              </Card>
+            }
+          >
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
     </div>

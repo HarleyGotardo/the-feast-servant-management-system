@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
-export function VolunteerSection() {
+export function VolunteerSection({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
   return (
     <section id="serve" className="overflow-hidden px-6 py-24 sm:px-10 lg:px-12">
       <motion.div
@@ -20,7 +21,15 @@ export function VolunteerSection() {
           </p>
         </div>
 
-        <Button size="lg">Register as a Servant</Button>
+        {isAuthenticated ? (
+          <Button size="lg" asChild>
+            <Link href="/authenticated/applications">Manage applications</Link>
+          </Button>
+        ) : (
+          <Button size="lg" asChild>
+            <Link href="/auth/sign-up">Register as a Servant</Link>
+          </Button>
+        )}
       </motion.div>
     </section>
   );

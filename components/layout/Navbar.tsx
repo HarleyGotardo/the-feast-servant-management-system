@@ -2,9 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Dialog, DialogClose, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { LogoutButton } from "@/components/auth/logout-button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Sparkles } from "lucide-react";
+import { ClipboardList, Building2, LayoutDashboard, Menu, Sparkles, X } from "lucide-react";
 import { motion } from "framer-motion";
 
 const navLinks = [
@@ -16,8 +25,90 @@ const navLinks = [
   { href: "#contact", label: "Contact" },
 ];
 
-export function Navbar() {
+export type NavbarUser = {
+  id: string;
+  email?: string | null;
+  first_name?: string;
+  last_name?: string;
+};
+
+export function Navbar({ user = null }: { user?: NavbarUser | null }) {
   const [open, setOpen] = useState(false);
+
+  const displayName =
+    user?.first_name && user?.last_name
+      ? `${user.first_name} ${user.last_name}`
+      : user?.email ?? "Servant";
+
+  const authButtonsDesktop = user ? (
+    <>
+      <Button variant="outline" size="sm" asChild>
+        <Link href="/authenticated">
+          <LayoutDashboard className="mr-1 h-4 w-4" />
+          Dashboard
+        </Link>
+      </Button>
+      <Button size="sm" asChild>
+        <Link href="/authenticated/applications">
+          <ClipboardList className="mr-1 h-4 w-4" />
+          Applications
+        </Link>
+      </Button>
+      <Button size="sm" asChild>
+        <Link href="/authenticated/ministries">
+          <Building2 className="mr-1 h-4 w-4" />
+          Ministries
+        </Link>
+      </Button>
+      <LogoutButton />
+    </>
+  ) : (
+    <>
+      <Button variant="outline" size="sm" asChild>
+        <Link href="/auth/login">Login</Link>
+      </Button>
+      <Button size="sm" asChild>
+        <Link href="/auth/sign-up">Become a Servant</Link>
+      </Button>
+    </>
+  );
+
+  const authButtonsMobile = user ? (
+    <div className="mt-6 flex flex-col gap-3">
+      <p className="text-center text-sm text-zinc-600">
+        Signed in as <span className="font-medium text-zinc-950">{displayName}</span>
+      </p>
+      <Button size="sm" className="w-full" asChild>
+        <Link href="/authenticated" onClick={() => setOpen(false)}>
+          Dashboard
+        </Link>
+      </Button>
+      <Button size="sm" className="w-full" asChild>
+        <Link href="/authenticated/applications" onClick={() => setOpen(false)}>
+          Servant Applications
+        </Link>
+      </Button>
+      <Button size="sm" className="w-full" asChild>
+        <Link href="/authenticated/ministries" onClick={() => setOpen(false)}>
+          Ministry Management
+        </Link>
+      </Button>
+      <LogoutButton className="w-full" />
+    </div>
+  ) : (
+    <div className="mt-6 flex flex-col gap-3">
+      <Button size="sm" className="w-full" asChild>
+        <Link href="/auth/login" onClick={() => setOpen(false)}>
+          Login
+        </Link>
+      </Button>
+      <Button size="sm" className="w-full" asChild>
+        <Link href="/auth/sign-up" onClick={() => setOpen(false)}>
+          Become a Servant
+        </Link>
+      </Button>
+    </div>
+  );
 
   return (
     <motion.header
@@ -27,7 +118,7 @@ export function Navbar() {
       className="sticky top-0 z-50 border-b border-zinc-200/70 bg-white/85 backdrop-blur-xl transition duration-300"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4 sm:px-10">
-        <Link href="#home" className="flex items-center gap-3 text-lg font-semibold text-zinc-950">
+        <Link href={user ? "/authenticated" : "#home"} className="flex items-center gap-3 text-lg font-semibold text-zinc-950">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 shadow-sm">
             <Sparkles className="h-5 w-5" />
           </span>
@@ -36,24 +127,24 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="text-sm font-medium text-zinc-600 transition hover:text-zinc-950">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-sm font-medium text-zinc-600 transition hover:text-zinc-950"
+            >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/auth/login">Login</Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href="/auth/sign-up">Become a Servant</Link>
-          </Button>
-        </div>
+        <div className="hidden items-center gap-2 lg:flex">{authButtonsDesktop}</div>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <button aria-label="Open mobile menu" className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-sm transition hover:bg-zinc-50 lg:hidden">
+            <button
+              aria-label="Open mobile menu"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-sm transition hover:bg-zinc-50 lg:hidden"
+            >
               <Menu className="h-5 w-5" />
             </button>
           </DialogTrigger>
@@ -74,17 +165,13 @@ export function Navbar() {
                 </Link>
               ))}
             </div>
-            <div className="mt-6 flex flex-col gap-3">
-              <Button size="sm" className="w-full">
-                Enter
-              </Button>
-              <Button size="sm" className="w-full">
-                Become a Servant
-              </Button>
-            </div>
+            {authButtonsMobile}
             <div className="mt-6 flex justify-end">
               <DialogClose asChild>
-                <button aria-label="Close menu" className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 transition hover:bg-zinc-50">
+                <button
+                  aria-label="Close menu"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 transition hover:bg-zinc-50"
+                >
                   <X className="h-5 w-5" />
                 </button>
               </DialogClose>

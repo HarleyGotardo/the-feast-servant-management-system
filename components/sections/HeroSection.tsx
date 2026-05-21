@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { statistics } from "@/data/statistics";
 
-export function HeroSection() {
+export function HeroSection({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
   return (
     <section id="home" className="relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(254,232,200,0.65),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(251,191,36,0.18),_transparent_30%)]" />
@@ -31,9 +31,15 @@ export function HeroSection() {
             </div>
             <div className="flex flex-col gap-4 sm:flex-row">
               <Button size="lg">Attend The Feast</Button>
-              <Button variant="outline" size="lg" asChild>
-                <Link href="/auth/sign-up">Become a Servant</Link>
-              </Button>
+              {isAuthenticated ? (
+                <Button variant="outline" size="lg" asChild>
+                  <Link href="/authenticated">Open servant dashboard</Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="lg" asChild>
+                  <Link href="/auth/sign-up">Become a Servant</Link>
+                </Button>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {statistics.map((stat) => (

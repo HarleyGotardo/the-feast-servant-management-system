@@ -34,8 +34,19 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh session if needed; invalid tokens are cleared without throwing.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const pathname = request.nextUrl.pathname;
+  const isAuthenticatedRoute = pathname.startsWith("/authenticated");
+
+  if (isAuthenticatedRoute && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/auth/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return supabaseResponse;
 }
