@@ -13,7 +13,15 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ClipboardList, Building2, LayoutDashboard, Menu, Sparkles, X } from "lucide-react";
+import {
+  ClipboardList,
+  Building2,
+  FileText,
+  LayoutDashboard,
+  Menu,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
 
 const navLinks = [
@@ -30,10 +38,14 @@ export type NavbarUser = {
   email?: string | null;
   first_name?: string;
   last_name?: string;
+  role?: string;
+  homePath?: string;
+  isShepherd?: boolean;
 };
 
 export function Navbar({ user = null }: { user?: NavbarUser | null }) {
   const [open, setOpen] = useState(false);
+  const homePath = user?.homePath ?? "/authenticated";
 
   const displayName =
     user?.first_name && user?.last_name
@@ -41,34 +53,46 @@ export function Navbar({ user = null }: { user?: NavbarUser | null }) {
       : user?.email ?? "Servant";
 
   const authButtonsDesktop = user ? (
-    <>
-      <Button variant="outline" size="sm" asChild>
-        <Link href="/authenticated">
-          <LayoutDashboard className="mr-1 h-4 w-4" />
-          Dashboard
-        </Link>
-      </Button>
-      <Button size="sm" asChild>
-        <Link href="/authenticated/applications">
-          <ClipboardList className="mr-1 h-4 w-4" />
-          Applications
-        </Link>
-      </Button>
-      <Button size="sm" asChild>
-        <Link href="/authenticated/ministries">
-          <Building2 className="mr-1 h-4 w-4" />
-          Ministries
-        </Link>
-      </Button>
-      <LogoutButton />
-    </>
+    user.isShepherd ? (
+      <>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/authenticated">
+            <LayoutDashboard className="mr-1 h-4 w-4" />
+            Dashboard
+          </Link>
+        </Button>
+        <Button size="sm" asChild>
+          <Link href="/authenticated/applications">
+            <ClipboardList className="mr-1 h-4 w-4" />
+            Applications
+          </Link>
+        </Button>
+        <Button size="sm" asChild>
+          <Link href="/authenticated/ministries">
+            <Building2 className="mr-1 h-4 w-4" />
+            Ministries
+          </Link>
+        </Button>
+        <LogoutButton />
+      </>
+    ) : (
+      <>
+        <Button size="sm" asChild>
+          <Link href="/authenticated/my-application">
+            <FileText className="mr-1 h-4 w-4" />
+            My application
+          </Link>
+        </Button>
+        <LogoutButton />
+      </>
+    )
   ) : (
     <>
       <Button variant="outline" size="sm" asChild>
         <Link href="/auth/login">Login</Link>
       </Button>
       <Button size="sm" asChild>
-        <Link href="/auth/sign-up">Become a Servant</Link>
+        <Link href="/auth/sign-up">Apply to serve</Link>
       </Button>
     </>
   );
@@ -78,21 +102,31 @@ export function Navbar({ user = null }: { user?: NavbarUser | null }) {
       <p className="text-center text-sm text-zinc-600">
         Signed in as <span className="font-medium text-zinc-950">{displayName}</span>
       </p>
-      <Button size="sm" className="w-full" asChild>
-        <Link href="/authenticated" onClick={() => setOpen(false)}>
-          Dashboard
-        </Link>
-      </Button>
-      <Button size="sm" className="w-full" asChild>
-        <Link href="/authenticated/applications" onClick={() => setOpen(false)}>
-          Servant Applications
-        </Link>
-      </Button>
-      <Button size="sm" className="w-full" asChild>
-        <Link href="/authenticated/ministries" onClick={() => setOpen(false)}>
-          Ministry Management
-        </Link>
-      </Button>
+      {user.isShepherd ? (
+        <>
+          <Button size="sm" className="w-full" asChild>
+            <Link href="/authenticated" onClick={() => setOpen(false)}>
+              Dashboard
+            </Link>
+          </Button>
+          <Button size="sm" className="w-full" asChild>
+            <Link href="/authenticated/applications" onClick={() => setOpen(false)}>
+              Servant Applications
+            </Link>
+          </Button>
+          <Button size="sm" className="w-full" asChild>
+            <Link href="/authenticated/ministries" onClick={() => setOpen(false)}>
+              Ministry Management
+            </Link>
+          </Button>
+        </>
+      ) : (
+        <Button size="sm" className="w-full" asChild>
+          <Link href="/authenticated/my-application" onClick={() => setOpen(false)}>
+            My application
+          </Link>
+        </Button>
+      )}
       <LogoutButton className="w-full" />
     </div>
   ) : (
@@ -104,7 +138,7 @@ export function Navbar({ user = null }: { user?: NavbarUser | null }) {
       </Button>
       <Button size="sm" className="w-full" asChild>
         <Link href="/auth/sign-up" onClick={() => setOpen(false)}>
-          Become a Servant
+          Apply to serve
         </Link>
       </Button>
     </div>
@@ -118,7 +152,10 @@ export function Navbar({ user = null }: { user?: NavbarUser | null }) {
       className="sticky top-0 z-50 border-b border-zinc-200/70 bg-white/85 backdrop-blur-xl transition duration-300"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4 sm:px-10">
-        <Link href={user ? "/authenticated" : "#home"} className="flex items-center gap-3 text-lg font-semibold text-zinc-950">
+        <Link
+          href={user ? homePath : "#home"}
+          className="flex items-center gap-3 text-lg font-semibold text-zinc-950"
+        >
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 shadow-sm">
             <Sparkles className="h-5 w-5" />
           </span>

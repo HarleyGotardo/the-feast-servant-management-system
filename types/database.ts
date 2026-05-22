@@ -1,4 +1,11 @@
-export type ApplicationStatus = "pending" | "approved" | "rejected" | "withdrawn";
+import type { UserRole } from "@/lib/auth/roles";
+
+export type ApplicationStatus =
+  | "pending_approval"
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "withdrawn";
 
 export type Ministry = {
   id: string;
@@ -16,6 +23,7 @@ export type UserProfile = {
   mobile_number: string;
   email_address: string | null;
   birthdate: string;
+  role: UserRole;
 };
 
 export type Application = {
@@ -35,7 +43,7 @@ export type UserMinistry = {
 };
 
 export type ApplicationWithRelations = Application & {
-  ministries: Pick<Ministry, "id" | "name"> | null;
+  ministries: Pick<Ministry, "id" | "name" | "description"> | null;
   users: Pick<UserProfile, "id" | "first_name" | "last_name" | "email_address"> | null;
 };
 
@@ -52,9 +60,18 @@ export type UserWithMinistries = UserProfile & {
   }>;
 };
 
-export const APPLICATION_STATUSES: ApplicationStatus[] = [
-  "pending",
+/** Statuses Shepherds can set when managing applications. */
+export const SHEPHERD_APPLICATION_STATUSES: ApplicationStatus[] = [
+  "pending_approval",
   "approved",
   "rejected",
   "withdrawn",
 ];
+
+export const APPLICATION_STATUS_LABELS: Record<string, string> = {
+  pending_approval: "Pending approval",
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
-  APPLICATION_STATUSES,
+  SHEPHERD_APPLICATION_STATUSES,
+  APPLICATION_STATUS_LABELS,
   type ApplicationStatus,
   type ApplicationWithRelations,
   type Ministry,
@@ -33,7 +34,8 @@ import {
 } from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-const statusClass: Record<ApplicationStatus, string> = {
+const statusClass: Record<string, string> = {
+  pending_approval: "bg-amber-100 text-amber-900",
   pending: "bg-amber-100 text-amber-900",
   approved: "bg-emerald-100 text-emerald-900",
   rejected: "bg-rose-100 text-rose-900",
@@ -50,7 +52,7 @@ export function ApplicationsPanel() {
   const [editing, setEditing] = useState<ApplicationWithRelations | null>(null);
   const [userId, setUserId] = useState("");
   const [ministryId, setMinistryId] = useState("");
-  const [status, setStatus] = useState<ApplicationStatus>("pending");
+  const [status, setStatus] = useState<ApplicationStatus>("pending_approval");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ApplicationWithRelations | null>(null);
@@ -87,7 +89,7 @@ export function ApplicationsPanel() {
     setEditing(null);
     setUserId(users[0]?.id ?? "");
     setMinistryId(ministries[0]?.id ?? "");
-    setStatus("pending");
+    setStatus("pending_approval");
     setNotes("");
     setOpen(true);
   };
@@ -180,7 +182,9 @@ export function ApplicationsPanel() {
                   <TableCell className="font-medium text-zinc-950">{userLabel(row)}</TableCell>
                   <TableCell>{row.ministries?.name ?? "—"}</TableCell>
                   <TableCell>
-                    <Badge className={statusClass[row.status]}>{row.status}</Badge>
+                    <Badge className={statusClass[row.status] ?? "bg-zinc-100"}>
+                      {APPLICATION_STATUS_LABELS[row.status] ?? row.status}
+                    </Badge>
                   </TableCell>
                   <TableCell className="max-w-xs truncate text-zinc-600">
                     {row.notes || "—"}
@@ -235,9 +239,9 @@ export function ApplicationsPanel() {
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
               >
-                {APPLICATION_STATUSES.map((s) => (
+                {SHEPHERD_APPLICATION_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {APPLICATION_STATUS_LABELS[s] ?? s}
                   </option>
                 ))}
               </Select>

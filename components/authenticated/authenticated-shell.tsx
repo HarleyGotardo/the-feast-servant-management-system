@@ -8,12 +8,14 @@ import {
   Sparkles,
   Users,
   Building2,
+  FileText,
 } from "lucide-react";
+import { isShepherd, type UserRole } from "@/lib/auth/roles";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+const shepherdNavItems = [
   { href: "/authenticated", label: "Dashboard", icon: LayoutDashboard, exact: true },
   {
     href: "/authenticated/applications",
@@ -24,11 +26,21 @@ const navItems = [
   { href: "/authenticated/users", label: "User Management", icon: Users },
 ];
 
+const discipleNavItems = [
+  {
+    href: "/authenticated/my-application",
+    label: "My application",
+    icon: FileText,
+    exact: true,
+  },
+];
+
 type AuthUser = {
   id: string;
   email?: string | null;
   first_name?: string;
   last_name?: string;
+  role: UserRole | string;
 };
 
 export function AuthenticatedShell({
@@ -39,6 +51,8 @@ export function AuthenticatedShell({
   user: AuthUser;
 }) {
   const pathname = usePathname();
+  const navItems = isShepherd(user.role) ? shepherdNavItems : discipleNavItems;
+  const homeHref = isShepherd(user.role) ? "/authenticated" : "/authenticated/my-application";
 
   const displayName =
     user.first_name && user.last_name
@@ -49,7 +63,7 @@ export function AuthenticatedShell({
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-zinc-200/70 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4 sm:px-10">
-          <Link href="/" className="flex items-center gap-3 text-lg font-semibold text-zinc-950">
+          <Link href={homeHref} className="flex items-center gap-3 text-lg font-semibold text-zinc-950">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
               <Sparkles className="h-5 w-5" />
             </span>
@@ -58,6 +72,15 @@ export function AuthenticatedShell({
           <div className="flex items-center gap-3">
             <p className="hidden text-sm text-zinc-600 sm:block">
               Signed in as <span className="font-medium text-zinc-950">{displayName}</span>
+              {!isShepherd(user.role) ? (
+                <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                  Disciple
+                </span>
+              ) : (
+                <span className="ml-2 rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-medium text-white">
+                  Shepherd
+                </span>
+              )}
             </p>
             <Button variant="outline" size="sm" asChild>
               <Link href="/">Public site</Link>

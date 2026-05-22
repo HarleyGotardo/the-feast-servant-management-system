@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { isAuthError, requireApiAuth } from "@/utils/api/require-auth";
+import { isAuthError, requireShepherdApi } from "@/utils/api/require-auth";
 
 export async function GET() {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await auth.admin
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const body = await request.json();

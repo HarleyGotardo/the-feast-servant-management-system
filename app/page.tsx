@@ -10,43 +10,40 @@ import { VolunteerSection } from "@/components/sections/VolunteerSection";
 import { FAQSection } from "@/components/sections/FAQSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { FooterSection } from "@/components/sections/FooterSection";
-import { getAuthUser } from "@/utils/supabase/auth";
-import { createServiceRoleClient } from "@/utils/supabase/server";
+import { getSessionProfile } from "@/utils/auth/profile";
+import { homePathForRole, isShepherd } from "@/lib/auth/roles";
 
 async function getNavbarUser(): Promise<NavbarUser | null> {
-  const authUser = await getAuthUser();
-  if (!authUser) return null;
-
-  const admin = createServiceRoleClient();
-  const { data: profile } = await admin
-    .from("users")
-    .select("id, first_name, last_name, email_address")
-    .eq("id", authUser.id)
-    .maybeSingle();
+  const { authUser, profile } = await getSessionProfile();
+  if (!authUser || !profile) return null;
 
   return {
     id: authUser.id,
-    email: authUser.email ?? profile?.email_address,
-    first_name: profile?.first_name,
-    last_name: profile?.last_name,
+    email: authUser.email ?? profile.email_address,
+    first_name: profile.first_name,
+    last_name: profile.last_name,
+    role: profile.role,
+    homePath: homePathForRole(profile.role),
+    isShepherd: isShepherd(profile.role),
   };
 }
 
 export default async function Home() {
   const user = await getNavbarUser();
+  const dashboardHref = user?.homePath ?? "/authenticated/my-application";
 
   return (
     <>
       <Navbar user={user} />
       <main className="overflow-hidden">
-        <HeroSection isAuthenticated={!!user} />
+        <HeroSection isAuthenticated={!!user} dashboardHref={dashboardHref} />
         <AboutSection />
         <LightFamilySection />
         <MinistriesSection />
         <FeaturesSection />
         <EventsSection />
         <TestimonialsSection />
-        <VolunteerSection isAuthenticated={!!user} />
+        <VolunteerSection isAuthenticated={!!user} dashboardHref={dashboardHref} />
         <FAQSection />
         <ContactSection />
       </main>

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { isAuthError, requireApiAuth } from "@/utils/api/require-auth";
-import { APPLICATION_STATUSES } from "@/types/database";
+import { isAuthError, requireShepherdApi } from "@/utils/api/require-auth";
+import { SHEPHERD_APPLICATION_STATUSES } from "@/types/database";
 
 export async function GET() {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const { data, error } = await auth.admin
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const body = await request.json();
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!APPLICATION_STATUSES.includes(status)) {
+  if (!SHEPHERD_APPLICATION_STATUSES.includes(status)) {
     return NextResponse.json({ error: "Invalid application status." }, { status: 400 });
   }
 

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { isAuthError, requireApiAuth } from "@/utils/api/require-auth";
+import { isAuthError, requireShepherdApi } from "@/utils/api/require-auth";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function DELETE(_request: Request, { params }: Params) {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const { id } = await params;

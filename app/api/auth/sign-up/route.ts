@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAuthApiClient, createServiceRoleClient } from "@/utils/supabase/server";
 import { findAuthUserIdByEmail } from "@/utils/supabase/auth-admin";
-import { upsertServantProfile } from "@/utils/supabase/profile";
+import { completeServantSignup } from "@/utils/supabase/profile";
 
 export async function POST(request: Request) {
   try {
@@ -14,10 +14,33 @@ export async function POST(request: Request) {
       birthdate,
       email,
       password,
+      ministryId,
     } = body;
 
-    if (!firstName || !lastName || !mobileNumber || !birthdate || !email || !password) {
-      return NextResponse.json({ error: "Missing required sign-up fields." }, { status: 400 });
+    if (
+      !firstName ||
+      !lastName ||
+      !mobileNumber ||
+      !birthdate ||
+      !email ||
+      !password ||
+      !ministryId
+    ) {
+      return NextResponse.json(
+        { error: "All required fields must be filled, including ministry." },
+        { status: 400 },
+      );
+    }
+
+    const admin = createServiceRoleClient();
+    const { data: ministry, error: ministryError } = await admin
+      .from("ministries")
+      .select("id")
+      .eq("id", ministryId)
+      .maybeSingle();
+
+    if (ministryError || !ministry) {
+      return NextResponse.json({ error: "Selected ministry is not valid." }, { status: 400 });
     }
 
     const origin = new URL(request.url).origin;
@@ -35,6 +58,7 @@ export async function POST(request: Request) {
           mobile_number: mobileNumber,
           email_address: email,
           birthdate,
+          ministry_id: ministryId,
         },
       },
     });
@@ -55,10 +79,12 @@ export async function POST(request: Request) {
         message.includes("email")
       ) {
         userMessage =
-          "Your account could not be created because the confirmation email failed to send. " +
-          "Check Supabase SMTP: use smtp.resend.com, port 465, username resend, API key as password, " +
-          "and a sender address on a domain you verified in Resend (not a personal @gmail.com address).";
-      } else if (message.includes("already registered") || message.includes("already been registered")) {
+          "Your application could not be submitted because the confirmation email failed to send. " +
+          "Please check email settings or try again later.";
+      } else if (
+        message.includes("already registered") ||
+        message.includes("already been registered")
+      ) {
         userMessage = "An account with this email already exists. Try logging in instead.";
       }
 
@@ -68,7 +94,6 @@ export async function POST(request: Request) {
     let userId: string | undefined = data.user?.id ?? data.session?.user?.id;
 
     if (!userId) {
-      const admin = createServiceRoleClient();
       const foundId = await findAuthUserIdByEmail(admin, email);
       userId = foundId ?? undefined;
     }
@@ -77,14 +102,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           message:
-            "Account request received. Confirm your email, then log in to finish setting up your profile.",
+            "Application received. Confirm your email, then log in to view your application status.",
         },
         { status: 202 },
       );
     }
 
-    const admin = createServiceRoleClient();
-    const { error: profileError } = await upsertServantProfile(admin, {
+    const { error: signupError } = await completeServantSignup(admin, {
       userId,
       firstName,
       middleName,
@@ -92,19 +116,20 @@ export async function POST(request: Request) {
       mobileNumber,
       email,
       birthdate,
+      ministryId,
     });
 
-    if (profileError) {
-      console.error("[api/auth/sign-up] profile upsert:", profileError);
-      return NextResponse.json({ error: profileError.message }, { status: 500 });
+    if (signupError) {
+      console.error("[api/auth/sign-up] completeServantSignup:", signupError);
+      return NextResponse.json({ error: signupError.message }, { status: 500 });
     }
 
     const needsConfirmation = !data.session;
 
     return NextResponse.json({
       message: needsConfirmation
-        ? "Account created. Please check your email to confirm your address, then log in."
-        : "Account created. You can log in now.",
+        ? "Application submitted. Please check your email to confirm your address, then log in."
+        : "Application submitted. You can log in now to track your status.",
     });
   } catch (err: unknown) {
     console.error("[api/auth/sign-up] unexpected error:", err);

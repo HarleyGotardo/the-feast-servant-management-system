@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/layout/SectionHeader";
 import { statistics } from "@/data/statistics";
 
-export function HeroSection({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
+export function HeroSection({
+  isAuthenticated = false,
+  dashboardHref = "/authenticated/my-application",
+}: {
+  isAuthenticated?: boolean;
+  dashboardHref?: string;
+}) {
   return (
     <section id="home" className="relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(254,232,200,0.65),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(251,191,36,0.18),_transparent_30%)]" />
@@ -33,11 +39,11 @@ export function HeroSection({ isAuthenticated = false }: { isAuthenticated?: boo
               <Button size="lg">Attend The Feast</Button>
               {isAuthenticated ? (
                 <Button variant="outline" size="lg" asChild>
-                  <Link href="/authenticated">Open servant dashboard</Link>
+                  <Link href={dashboardHref}>View my account</Link>
                 </Button>
               ) : (
                 <Button variant="outline" size="lg" asChild>
-                  <Link href="/auth/sign-up">Become a Servant</Link>
+                  <Link href="/auth/sign-up">Apply to serve</Link>
                 </Button>
               )}
             </div>

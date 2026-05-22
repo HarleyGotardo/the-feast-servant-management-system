@@ -1,11 +1,20 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ClipboardList, Building2, Users } from "lucide-react";
+import { homePathForRole, isShepherd } from "@/lib/auth/roles";
 import { PageHeader } from "@/components/authenticated/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { getSessionProfile } from "@/utils/auth/profile";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export default async function AuthenticatedDashboardPage() {
+  const { profile } = await getSessionProfile();
+
+  if (!isShepherd(profile?.role)) {
+    redirect(homePathForRole(profile?.role));
+  }
+
   const admin = createServiceRoleClient();
 
   const [applications, ministries, users] = await Promise.all([
@@ -38,8 +47,8 @@ export default async function AuthenticatedDashboardPage() {
   return (
     <>
       <PageHeader
-        title="Servant dashboard"
-        description="Manage ministry applications, teams, and servant profiles from one place."
+        title="Shepherd dashboard"
+        description="Manage ministry applications, teams, and servant profiles."
       />
 
       <div className="grid gap-6 sm:grid-cols-3">
@@ -66,24 +75,6 @@ export default async function AuthenticatedDashboardPage() {
           );
         })}
       </div>
-
-      <Card className="mt-8 rounded-2xl border-amber-200/80 bg-amber-50/50 p-6">
-        <h2 className="text-lg font-semibold text-zinc-950">Quick links</h2>
-        <p className="mt-2 text-sm text-zinc-600">
-          Review pending applications, update ministry descriptions, or assign servants to teams.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href="/authenticated/applications">Servant Applications Management</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/authenticated/ministries">Ministry Management</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/authenticated/users">User Management</Link>
-          </Button>
-        </div>
-      </Card>
     </>
   );
 }

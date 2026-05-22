@@ -1,5 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import {
+  DISCIPLE_HOME,
+  homePathForRole,
+  isShepherd,
+  isShepherdRoute,
+} from "@/lib/auth/roles";
 
 export async function middleware(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -14,6 +20,8 @@ export async function middleware(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return supabaseResponse;
@@ -46,6 +54,39 @@ export async function middleware(request: NextRequest) {
     loginUrl.pathname = "/auth/login";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (isAuthenticatedRoute && user && serviceRoleKey) {
+    const admin = createServerClient(supabaseUrl, serviceRoleKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll() {},
+      },
+    });
+
+    const { data: profile } = await admin
+      .from("users")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const role = profile?.role;
+
+    if (isShepherdRoute(pathname) && !isShepherd(role)) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = DISCIPLE_HOME;
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
+
+    if (pathname === "/authenticated" && !isShepherd(role)) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = homePathForRole(role);
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
   }
 
   return supabaseResponse;

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { isAuthError, requireApiAuth } from "@/utils/api/require-auth";
-import { APPLICATION_STATUSES } from "@/types/database";
+import { isAuthError, requireShepherdApi } from "@/utils/api/require-auth";
+import { SHEPHERD_APPLICATION_STATUSES } from "@/types/database";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Params) {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const { id } = await params;
@@ -16,7 +16,7 @@ export async function PATCH(request: Request, { params }: Params) {
   if (user_id !== undefined) updates.user_id = user_id;
   if (ministry_id !== undefined) updates.ministry_id = ministry_id;
   if (status !== undefined) {
-    if (!APPLICATION_STATUSES.includes(status)) {
+    if (!SHEPHERD_APPLICATION_STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid application status." }, { status: 400 });
     }
     updates.status = status;
@@ -37,7 +37,7 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 export async function DELETE(_request: Request, { params }: Params) {
-  const auth = await requireApiAuth();
+  const auth = await requireShepherdApi();
   if (isAuthError(auth)) return auth;
 
   const { id } = await params;
